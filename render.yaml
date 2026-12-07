@@ -2,7 +2,7 @@ services:
   - type: web
     name: sial-ai-calculator
     runtime: docker
-    plan: standard           # 2 ГБ: под нагрузкой сервис занимает ~1,15 ГБ. На starter (512 МБ) — только с RAG_DENSE=0
+    plan: free               # Free Tier (512 МБ RAM, 0 ₽/мес) с RAG_DENSE=0 (Sparse TF-IDF). Для полного Dense+Sparse RAG нужен plan: standard (2 ГБ)
     healthCheckPath: /api/health
     envVars:
       - key: DEFAULT_PROVIDER
@@ -14,4 +14,4 @@ services:
       - key: OPENROUTER_API_KEY
         sync: false          # необязательно
       - key: RAG_DENSE
-        value: "1"           # "0" — только Sparse TF-IDF, для тарифа 512 МБ
+        value: "0"           # "0" — только Sparse TF-IDF (для 512 МБ Free Tier); "1" — Dense+Sparse (от 2 ГБ)
