@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: sial-ai-calculator
+    runtime: docker
+    plan: starter            # 512 МБ (free) хватает только с RAG_DENSE=0
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEFAULT_PROVIDER
+        value: routerai
+      - key: ROUTERAI_BASE_URL
+        value: https://routerai.ru/api/v1
+      - key: ROUTERAI_API_KEY
+        sync: false          # вписать в панели Render, в репозиторий не коммитить
+      - key: OPENROUTER_API_KEY
+        sync: false          # необязательно
+      - key: RAG_DENSE
+        value: "1"           # "0" — только Sparse TF-IDF, для тарифа 512 МБ

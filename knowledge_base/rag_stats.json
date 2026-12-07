@@ -1,0 +1,14 @@
+{
+  "collection": "sial_kb",
+  "qdrant_mode": "local_embedded",
+  "search_mode": "hybrid_dense_sparse_rrf",
+  "dense_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "total_chunks": 2952,
+  "vocab_size": 25722,
+  "by_type": {
+    "accessory_card": 389,
+    "catalog_pdf": 894,
+    "kb_markdown": 27,
+    "profile_card": 1642
+  }
+}

@@ -1,0 +1,10 @@
+.env
+catalog/
+runs/
+out/
+test_task_docs/
+__pycache__/
+**/__pycache__/
+*.pyc
+.git/
+*.zip

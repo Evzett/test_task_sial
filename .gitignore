@@ -1,0 +1,14 @@
+.env
+__pycache__/
+*.pyc
+runs/
+catalog/
+.DS_Store
+out/
+*.zip
+.fastembed/
+.venv/
+venv/
+.coverage
+.pytest_cache/
+*.tmp

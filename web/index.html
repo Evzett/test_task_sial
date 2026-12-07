@@ -1,0 +1,1773 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ИИ-конструктор СИАЛ</title>
+  <style>
+    :root {
+      --bg: #f3f3f4;
+      --surface: #ffffff;
+      --subtle: #f7f7f8;
+      --subtle-2: #ededef;
+      --ink: #111111;
+      --mut: #6b6b70;
+      --line: #e4e4e7;
+      --line-strong: #d4d4d8;
+      --accent: #111111;
+      --accent-hover: #2c2c2e;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --r-card: 22px;
+      --r-ctl: 14px;
+      --r-drop: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Общая раскладка: боковая панель + рабочая область */
+    .shell {
+      display: grid;
+      grid-template-columns: 236px 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { border-right: 0 !important; border-bottom: 1px solid var(--line); padding: 16px !important; }
+      .side-nav { flex-direction: row !important; flex-wrap: wrap; }
+    }
+
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      padding: 28px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      padding: 0 10px;
+      margin-bottom: 4px;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--mut);
+      padding: 0 10px;
+      margin-bottom: 22px;
+      line-height: 1.4;
+    }
+    .side-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .side-nav button {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      padding: 11px 14px;
+      border-radius: 14px;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--mut);
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .side-nav button:hover { background: var(--subtle); color: var(--ink); }
+    .side-nav button.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+    .side-foot {
+      padding: 12px 14px;
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      font-size: 12px;
+      color: var(--mut);
+      line-height: 1.45;
+    }
+    .side-foot b { color: var(--ink); display: block; margin-bottom: 2px; }
+
+    main {
+      padding: 28px 32px 56px;
+      max-width: 1280px;
+      width: 100%;
+    }
+    @media (max-width: 720px) { main { padding: 18px 14px 40px; } }
+
+    .page-head { margin-bottom: 22px; }
+    .page-head h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .page-head p { margin: 5px 0 0; font-size: 13.5px; color: var(--mut); }
+
+    .view { display: none; }
+    .view.on { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      padding: 24px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+
+    /* Большое прямоугольное поле загрузки */
+    .drop {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 158px;
+      padding: 26px 24px;
+      border: 1.5px dashed var(--line-strong);
+      border-radius: var(--r-drop);
+      background: var(--subtle);
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+      margin-bottom: 18px;
+    }
+    .drop:hover, .drop.drag { border-color: var(--ink); background: var(--subtle-2); }
+    .drop input { display: none; }
+    .drop-title { font-size: 15px; font-weight: 600; color: var(--ink); }
+    .drop-hint { font-size: 12.5px; color: var(--mut); margin-top: 5px; }
+    .drop-file {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 5px 14px;
+      border-radius: 999px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 900px) { .form-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+    label.fld { display: block; font-size: 12px; font-weight: 600; color: var(--mut); margin: 0 0 6px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10.5px 13px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r-ctl);
+      font: inherit;
+      font-size: 13.5px;
+      background: var(--surface);
+      color: var(--ink);
+      transition: border-color .15s, box-shadow .15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.08);
+    }
+
+    .seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: var(--subtle-2);
+      padding: 4px;
+      border-radius: var(--r-ctl);
+    }
+    .seg button {
+      border: 0;
+      background: transparent;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--mut);
+      cursor: pointer;
+    }
+    .seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 11.5px 20px;
+      border: 0;
+      border-radius: var(--r-ctl);
+      font: inherit;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background .15s, color .15s;
+    }
+    .btn-p { background: var(--accent); color: #fff; }
+    .btn-p:hover { background: var(--accent-hover); }
+    .btn-s { background: var(--subtle-2); color: var(--ink); }
+    .btn-s:hover { background: #e1e1e5; }
+    .btn-sm { padding: 8.5px 14px; font-size: 12.5px; border-radius: 12px; }
+    .btn:disabled { opacity: .5; cursor: wait; }
+
+    .err {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      padding: 11px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      margin-top: 14px;
+      display: none;
+      white-space: pre-wrap;
+    }
+
+    /* Результаты */
+    .result-card { margin-top: 20px; }
+    .bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--subtle-2);
+      color: var(--ink);
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+    .kpi .v { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .kpi .l { font-size: 12px; color: var(--mut); margin-top: 3px; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      background: var(--subtle);
+      padding: 5px;
+      border-radius: 14px;
+      width: fit-content;
+    }
+    .tab {
+      padding: 8px 14px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--mut);
+      background: transparent;
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .tab.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    .pane { display: none; }
+    .pane.on { display: block; }
+
+    .sk-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .sk-item { border: 1px solid var(--line); border-radius: 16px; padding: 14px; background: var(--surface); }
+    .sk-item .meta { font-size: 12.5px; font-weight: 600; margin-bottom: 10px; color: var(--mut); }
+    .sk-item img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+
+    .tbl-wrap { max-height: 520px; overflow: auto; border: 1px solid var(--line); border-radius: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 9px 11px; text-align: left; }
+    th { background: var(--subtle); font-weight: 600; color: var(--mut); position: sticky; top: 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+
+    /* RAG-чат и справочник */
+    .chat-log {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 220px;
+      max-height: 520px;
+      overflow-y: auto;
+      padding: 16px;
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      margin-bottom: 12px;
+    }
+    .chat-empty {
+      margin: auto;
+      text-align: center;
+      color: var(--mut);
+      font-size: 13.5px;
+      max-width: 440px;
+      line-height: 1.5;
+    }
+    .chat-msg {
+      max-width: 86%;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+    .chat-msg.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 6px;
+    }
+    .chat-msg.bot {
+      align-self: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      border-bottom-left-radius: 6px;
+    }
+    .chat-msg.bot table { margin: 10px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .chat-msg.bot th { background: var(--subtle-2); position: static; }
+    .chat-msg.bot h4 { margin: 10px 0 4px; font-size: 14px; }
+    .chat-msg.bot p { margin: 6px 0; }
+    .chat-msg.bot ul { margin: 4px 0 6px 18px; padding: 0; }
+    .chat-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .chip:hover { background: var(--subtle-2); border-color: var(--ink); }
+    details.src-details {
+      margin-top: 10px;
+      border-top: 1px solid var(--line);
+      padding-top: 8px;
+      font-size: 12px;
+      color: var(--mut);
+    }
+    details.src-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--ink);
+      user-select: none;
+    }
+    .src-list { display: grid; gap: 8px; margin-top: 8px; }
+    .hit-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 12px;
+      background: var(--subtle);
+      font-size: 12px;
+    }
+    .launch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+    }
+    @media (max-width: 760px) { .launch-grid { grid-template-columns: 1fr; } }
+    .launch-box {
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--subtle);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .launch-box h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+    .launch-box p { margin: 0; font-size: 13px; color: var(--mut); line-height: 1.5; }
+    .ext-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    details.info-fold {
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px 16px;
+      background: var(--subtle);
+    }
+    details.info-fold summary {
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      user-select: none;
+    }
+
+    /* Инструкция */
+    .step-list { display: grid; gap: 12px; }
+    .step-row {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 14px;
+      align-items: start;
+      padding: 16px 18px;
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+    .step-num {
+      width: 36px; height: 36px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step-title { font-size: 14.5px; font-weight: 600; margin-bottom: 4px; color: var(--ink); }
+    .step-desc { font-size: 13.5px; color: var(--mut); line-height: 1.5; }
+    .step-desc b { color: var(--ink); }
+    .out-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 14px; }
+    @media (max-width: 720px) { .out-grid { grid-template-columns: 1fr; } }
+    .out-box { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--subtle); }
+    .out-box > b { display: block; font-size: 13.5px; margin-bottom: 6px; color: var(--ink); }
+    .out-box span, .out-box p { font-size: 13px; color: var(--mut); line-height: 1.5; margin: 0; }
+    .out-box p b, .out-box span b { display: inline; color: var(--ink); font-weight: 600; }
+    .opt-list { display: grid; gap: 12px; margin-top: 14px; }
+    .opt-card {
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--subtle);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+    }
+    .opt-card.featured { background: var(--surface); border: 1.5px solid var(--ink); }
+    @media (max-width: 760px) { .opt-card { grid-template-columns: 1fr; } }
+    .opt-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .opt-head h3 { margin: 0; font-size: 15px; font-weight: 700; }
+    .opt-meta { font-size: 13px; color: var(--mut); line-height: 1.55; margin: 0; }
+    .opt-meta b { color: var(--ink); }
+    .opt-actions { display: flex; flex-direction: column; gap: 8px; min-width: 220px; }
+    .warn-box {
+      display: grid;
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+    .notice-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      border: 1px solid var(--line);
+      background: var(--subtle);
+      color: var(--ink);
+    }
+    .notice-row.lvl-error {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #7f1d1d;
+    }
+    .notice-row.lvl-warning {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #78350f;
+    }
+    .notice-row.lvl-info {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+    .notice-tag {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: .02em;
+      margin-top: 1px;
+    }
+    .lvl-error .notice-tag { background: #dc2626; color: #fff; }
+    .lvl-warning .notice-tag { background: #d97706; color: #fff; }
+    .lvl-info .notice-tag { background: #16a34a; color: #fff; }
+
+    /* Визуальный роадмап архитектуры */
+    .roadmap {
+      position: relative;
+      display: grid;
+      gap: 18px;
+      padding-left: 34px;
+      margin-top: 14px;
+    }
+    .roadmap::before {
+      content: "";
+      position: absolute;
+      left: 13px;
+      top: 14px;
+      bottom: 14px;
+      width: 2px;
+      background: var(--line-strong);
+    }
+    .rm-step {
+      position: relative;
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px 20px;
+    }
+    .rm-dot {
+      position: absolute;
+      left: -34px;
+      top: 18px;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 4px var(--surface);
+    }
+    .rm-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .rm-head h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+    .rm-desc { margin: 0; font-size: 13.5px; color: var(--mut); line-height: 1.55; }
+    .rm-desc b { color: var(--ink); }
+    .rm-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .rm-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--ink);
+    }
+
+    /* Полноэкранный онбординг (чистый 2-панельный wizard) */
+    .onb-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 999;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+    .onb-backdrop.on { display: grid; }
+    @media (max-width: 860px) {
+      .onb-backdrop { grid-template-columns: 1fr; overflow-y: auto; }
+      .onb-side { border-right: 0 !important; border-bottom: 1px solid var(--line); padding: 18px !important; }
+      .onb-steps-nav { flex-direction: row !important; flex-wrap: wrap; }
+    }
+    .onb-side {
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      padding: 32px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .onb-side-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; padding: 0 10px; }
+    .onb-side-sub { font-size: 12.5px; color: var(--mut); padding: 4px 10px 20px; line-height: 1.45; }
+    .onb-steps-nav { display: flex; flex-direction: column; gap: 6px; }
+    .onb-step-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 11px 12px;
+      border-radius: 14px;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--mut);
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .onb-step-btn:hover { background: var(--subtle); color: var(--ink); }
+    .onb-step-btn.on { background: var(--accent); color: #fff; font-weight: 600; }
+    .onb-step-num {
+      width: 24px; height: 24px;
+      border-radius: 999px;
+      background: var(--subtle-2);
+      color: var(--ink);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .onb-step-btn.on .onb-step-num { background: #fff; color: var(--accent); }
+    .onb-step-btn.done { color: var(--ink); }
+    .onb-step-btn.done .onb-step-num { background: var(--ink); color: #fff; }
+    .onb-main {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 40px 56px;
+      overflow-y: auto;
+    }
+    @media (max-width: 860px) { .onb-main { padding: 22px 18px; } }
+    .onb-inner { max-width: 760px; width: 100%; margin: auto 0; }
+    .onb-kicker {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--mut);
+      margin-bottom: 12px;
+    }
+    .onb-inner h2 {
+      margin: 0 0 18px;
+      font-size: 40px;
+      line-height: 1.1;
+      max-width: 720px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .onb-lead {
+      font-size: 15.5px;
+      color: var(--mut);
+      line-height: 1.65;
+      margin: 0 0 26px;
+    }
+    .onb-lead b { color: var(--ink); }
+    .onb-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .onb-cards.two { grid-template-columns: repeat(2, 1fr); }
+    .onb-cards.one { grid-template-columns: 1fr; }
+    @media (max-width: 720px) { .onb-cards, .onb-cards.two { grid-template-columns: 1fr; } }
+    .onb-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .onb-fields { display: grid; border-top: 1px solid var(--line); }
+    .onb-f { display: grid; grid-template-columns: 200px 1fr; gap: 18px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+    @media (max-width: 720px) { .onb-f { grid-template-columns: 1fr; gap: 4px; } }
+    .onb-f-name { font-weight: 650; font-size: 14.5px; color: var(--ink); }
+    .onb-f-what { font-size: 14px; color: var(--mut); line-height: 1.55; }
+    .onb-ex { display: block; margin-top: 4px; font-size: 13px; color: var(--ink); }
+    .onb-f-what:empty, .onb-f-what > .onb-ex:only-child { margin-top: 0; }
+    .onb-steps { display: grid; gap: 0; border-top: 1px solid var(--line); }
+    .onb-row { display: grid; grid-template-columns: 56px 1fr; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+    .onb-row b { display: block; font-size: 16px; margin-bottom: 4px; }
+    .onb-row p { margin: 0; font-size: 14px; color: var(--mut); line-height: 1.55; }
+    .onb-row p b { display: inline; font-size: inherit; margin: 0; color: var(--ink); font-weight: 600; }
+    .onb-n { width: 40px; height: 40px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+    .onb-note { margin: 22px 0 0; font-size: 13.5px; color: var(--mut); line-height: 1.55; padding: 14px 18px; border-radius: 16px; background: var(--subtle-2); }
+    .onb-card .big { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 6px; color: var(--ink); }
+    .onb-card b { display: block; font-size: 14.5px; margin-bottom: 6px; color: var(--ink); }
+    .onb-card p { margin: 0; font-size: 13.5px; color: var(--mut); line-height: 1.55; }
+    .onb-bar {
+      max-width: 760px;
+      width: 100%;
+      margin-top: 32px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    pre.prompt-box {
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 18px;
+      white-space: pre-wrap;
+      font-size: 13px;
+      line-height: 1.55;
+      margin: 12px 0 0;
+    }
+    /* Секции формы калькулятора */
+    .form-card { padding: 8px 28px 26px; }
+    .sec { padding: 22px 0; border-bottom: 1px solid var(--line); }
+    .sec:last-of-type { border-bottom: 0; }
+    .sec-head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px; }
+    .sec-head h3 { margin: 2px 0 2px; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .sec-head p { margin: 0; font-size: 13px; color: var(--mut); line-height: 1.45; }
+    .sec-num {
+      flex-shrink: 0; width: 30px; height: 30px; border-radius: 999px;
+      background: var(--ink); color: #fff; font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .form-grid.two { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 600px) { .form-grid.two { grid-template-columns: 1fr; } }
+    .fld-hint { font-size: 12px; color: var(--mut); margin-top: 6px; line-height: 1.4; }
+    .sys-hint { font-size: 12.5px; color: var(--mut); margin-top: 12px; line-height: 1.5; min-height: 1em; }
+    .sys-hint b { color: var(--ink); }
+    details.more { margin-top: 14px; border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; background: var(--subtle); }
+    details.more summary, details.info-fold summary, details.src-details summary { list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+    details summary::-webkit-details-marker { display: none; }
+    details.more summary::after, details.info-fold summary::after, details.src-details summary::after { content: "Открыть"; font-weight: 500; color: var(--mut); font-size: 12px; }
+    details[open].more summary::after, details[open].info-fold summary::after, details[open].src-details summary::after { content: "Свернуть"; }
+    details.more summary { cursor: pointer; font-size: 13px; font-weight: 600; user-select: none; }
+    details.more[open] { background: var(--surface); }
+    .drop { margin-bottom: 14px; }
+    .gtab-pane { display: none; }
+    .gtab-pane.on { display: block; }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <!-- Боковая панель -->
+  <aside>
+    <div>
+      <div class="brand-title">ИИ-конструктор СИАЛ</div>
+      <div class="brand-sub">Витражи и двери СИАЛ: от чертежа до заявки на материал</div>
+      <nav class="side-nav">
+        <button class="on" data-v="calc">Калькулятор</button>
+        <button data-v="rag">Каталоги и RAG-чат</button>
+        <button data-v="guide">Инструкция</button>
+      </nav>
+    </div>
+    <div>
+      <button type="button" class="btn btn-s btn-sm" id="openOnbBtn" style="width:100%;margin-bottom:10px">Как это работает</button>
+      <div class="side-foot">
+        <b>База каталогов СИАЛ</b>
+        1 642 профиля, 389 комплектующих из 37 PDF. RAG: 2 952 фрагмента.
+      </div>
+    </div>
+  </aside>
+
+  <!-- Рабочая область -->
+  <main>
+    <!-- РАЗДЕЛ 1: КАЛЬКУЛЯТОР -->
+    <div class="view on" id="view-calc">
+      <div class="page-head">
+        <h1>Расчёт конструкций СИАЛ</h1>
+        <p>Нейросеть читает чертёж, код считает. На выходе — Ведомость изделий и Спецификация материалов в Excel и Word.</p>
+      </div>
+
+      <div class="card form-card">
+        <section class="sec">
+          <div class="sec-head"><span class="sec-num">1</span><div><h3>Чертёж и заказ</h3><p>Файл заказчика и номер, под которым сохранятся документы.</p></div></div>
+          <label class="drop" id="dropZone">
+            <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg" />
+            <div class="drop-title">Перетащите сюда PDF или фото чертежа</div>
+            <div class="drop-hint">PDF, PNG, JPG. Таблица спецификации не обязательна — размеры читаются с эскизов</div>
+            <div class="drop-file" id="fileName">Файл не выбран</div>
+          </label>
+          <div class="form-grid two">
+            <div>
+              <label class="fld" for="orderNumber">Номер заказа</label>
+              <input id="orderNumber" placeholder="Например, 1797 или 2026-045" />
+            </div>
+            <div>
+              <label class="fld" for="colorInput">Цвет профиля</label>
+              <input id="colorInput" value="Белый" placeholder="Белый, RAL 7024, антрацит…" />
+              <div class="fld-hint">RAL проверяется по списку RAL Classic. Нестандартный цвет посчитается, но будет помечен.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec">
+          <div class="sec-head"><span class="sec-num">2</span><div><h3>Конструктив</h3><p>Системы СИАЛ и заполнение. Эталон, сверенный с инженером: КП50 + КПТ74.</p></div></div>
+          <div class="form-grid">
+            <div>
+              <label class="fld" for="vitrageSys">Система витражей</label>
+              <select id="vitrageSys">
+                <optgroup label="Эталон (55/55 с инженером)">
+                  <option value="СИАЛ КП50" selected>КП50 — тёплый фасад</option>
+                </optgroup>
+                <optgroup label="По каталогу, геометрия приближённая">
+                  <option value="СИАЛ КП50К">КП50К — тёплый, усиленные стойки</option>
+                  <option value="СИАЛ КП45">КП45 — холодный, стекло 4–24 мм</option>
+                  <option value="СИАЛ КП40">КП40 — холодный, стекло 4–24 мм</option>
+                </optgroup>
+              </select>
+            </div>
+            <div>
+              <label class="fld" for="doorSys">Система дверей</label>
+              <select id="doorSys">
+                <optgroup label="Эталон (55/55 с инженером)">
+                  <option value="СИАЛ КПТ74" selected>КПТ74 — тёплая, 18–54 мм</option>
+                </optgroup>
+                <optgroup label="По каталогу, геометрия приближённая">
+                  <option value="СИАЛ СТ71">СТ71 — тёплая, 16–56 мм</option>
+                  <option value="СИАЛ СТ65">СТ65 — тёплая, 10–50 мм</option>
+                  <option value="СИАЛ ST62">ST62 — тёплая, 24–44 мм</option>
+                  <option value="СИАЛ КПТ60">КПТ60 — тёплая, 4–40 мм</option>
+                  <option value="СИАЛ КПТ78">КПТ78 — тёплая, 48–56 мм</option>
+                  <option value="СИАЛ КП45">КП45 — холодная, 4–24 мм</option>
+                  <option value="СИАЛ КП40">КП40 — холодная, 4–24 мм</option>
+                </optgroup>
+              </select>
+            </div>
+            <div>
+              <label class="fld" for="glassSelect">Заполнение</label>
+              <select id="glassSelect">
+                <option value="4х14х4х14х4 (40мм)" selected>СПД 40 мм — 4х14х4х14х4</option>
+                <option value="4х16х4 (24мм)">СПО 24 мм — 4х16х4</option>
+                <option value="4х10х4х10х4 (32мм)">СПД 32 мм — 4х10х4х10х4</option>
+                <option value="4х12х4х12х4 (36мм)">СПД 36 мм — 4х12х4х12х4</option>
+                <option value="4х16х4х16х4 (44мм)">СПД 44 мм — 4х16х4х16х4</option>
+                <option value="Стекло 6мм">Стекло 6 мм (холодные системы)</option>
+                <option value="__custom__">Другая формула…</option>
+              </select>
+              <input id="glassCustom" style="display:none;margin-top:8px" placeholder="Например: 4х10х4х10х4 (32мм) или Сэндвич 40мм" />
+            </div>
+          </div>
+          <div class="sys-hint" id="sysHint"></div>
+          <details class="more">
+            <summary>Двери: низ створок и пассивная створка</summary>
+            <div class="form-grid two" style="margin-top:12px">
+              <div>
+                <label class="fld" for="bottomFill">Низ дверных створок (под импостом)</label>
+                <select id="bottomFill">
+                  <option value="same" selected>Как основное заполнение</option>
+                  <option value="sandwich">Сэндвич-панель внизу, стекло вверху</option>
+                </select>
+              </div>
+              <div>
+                <label class="fld" for="lazySide">Пассивная («ленивая») створка</label>
+                <select id="lazySide">
+                  <option value="auto" selected>Авто — узкая, при равных левая</option>
+                  <option value="left">Слева (вид изнутри)</option>
+                  <option value="right">Справа (вид изнутри)</option>
+                </select>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <section class="sec">
+          <div class="sec-head"><span class="sec-num">3</span><div><h3>Пожелания</h3><p>Пишите обычным текстом. Что противоречит системе, будет сделано по умолчанию — с пояснением в результате.</p></div></div>
+          <textarea id="customPrompt" rows="3" placeholder="Например: В-1 в RAL 7024, двери белые; у Д-2 низ сэндвич, ленивая справа; Д-1 исключить"></textarea>
+          <details class="more">
+            <summary>Модель распознавания и API-ключ</summary>
+            <div class="form-grid two" style="margin-top:12px">
+              <div>
+                <label class="fld" for="modelSelect">Модель Vision LLM</label>
+                <select id="modelSelect">
+                  <option value="qwen/qwen3.7-flash" selected>Qwen 3.7 Flash — по умолчанию</option>
+                  <option value="anthropic/claude-sonnet-5.5">Claude Sonnet 5.5 — сложные схемы</option>
+                  <option value="openai/gpt-4.1">GPT-4.1</option>
+                  <option value="openai/gpt-4.1-mini">GPT-4.1 Mini — быстрее</option>
+                  <option value="google/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite — быстрее всего</option>
+                </select>
+              </div>
+              <div>
+                <label class="fld">API-ключ</label>
+                <div class="seg" id="keyModeSeg">
+                  <button type="button" class="on" data-km="server">Ключ сервера</button>
+                  <button type="button" data-km="custom">Свой ключ</button>
+                </div>
+                <div id="serverKeyStatus" class="fld-hint"></div>
+                <input type="password" id="apiKey" style="display:none;margin-top:8px" placeholder="Вставьте свой API-ключ" />
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <div class="actions">
+          <button class="btn btn-p" id="btnRun">Рассчитать чертёж</button>
+          <button class="btn btn-s" id="btnDemo">Демо: заказ №1797 без ИИ</button>
+        </div>
+        <div class="err" id="errBox"></div>
+      </div>
+
+      <!-- Результаты -->
+      <div class="card result-card" id="resultBox" style="display:none">
+        <div class="bar">
+          <div>
+            <h2 style="margin:0">Результат расчёта <span id="orderBadge" class="badge" style="background:var(--accent);color:#fff;margin-left:8px"></span> <span id="matchBadge" class="badge" style="display:none;margin-left:6px"></span></h2>
+            <div style="font-size:12.5px;color:var(--mut);margin-top:4px" id="glazingNote"></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="btn btn-p btn-sm" id="dlVed" href="#" download>Ведомость (.xlsx)</a>
+            <a class="btn btn-p btn-sm" id="dlVedDoc" href="#" download>Ведомость (.docx)</a>
+            <a class="btn btn-s btn-sm" id="dlSpec" href="#" download>Спецификация (.xlsx)</a>
+            <a class="btn btn-s btn-sm" id="dlSpecDoc" href="#" download>Спецификация (.docx)</a>
+          </div>
+        </div>
+
+        <div id="warnBox" class="warn-box" style="display:none"></div>
+
+        <div class="kpis">
+          <div class="kpi"><div class="v" id="kArea">—</div><div class="l">Площадь изделий, м²</div></div>
+          <div class="kpi"><div class="v" id="kGlass">—</div><div class="l">Стеклопакеты, м²</div></div>
+          <div class="kpi"><div class="v" id="kMass">—</div><div class="l">Масса профиля, кг</div></div>
+          <div class="kpi"><div class="v" id="kPos">—</div><div class="l">Позиций в заявке</div></div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab on" data-t="sketches">Эскизы изделий</button>
+          <button class="tab" data-t="spec">Заявка на материал</button>
+          <button class="tab" data-t="excl">Исключено из расчёта</button>
+          <button class="tab" data-t="json">JSON от ИИ (правка)</button>
+        </div>
+
+        <div class="pane on" id="pane-sketches"><div class="sk-grid" id="skGrid"></div></div>
+        <div class="pane" id="pane-spec">
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Артикул</th><th>Название</th><th>Цвет</th><th>Кол-во</th><th>Ед.</th><th>Масса, кг</th><th>Хлыст</th><th>Хлыстов</th></tr></thead>
+              <tbody id="specBody"></tbody>
+            </table>
+          </div>
+          <div style="font-size:12px;color:var(--mut);margin-top:10px">Поштучные размеры стеклопакетов и сэндвич-панелей (Ш×В) вынесены на отдельный лист «Стеклопакеты» в Excel.</div>
+        </div>
+        <div class="pane" id="pane-excl">
+          <div class="tbl-wrap">
+            <table><thead><tr><th>Марка</th><th>Причина исключения</th></tr></thead><tbody id="exclBody"></tbody></table>
+          </div>
+        </div>
+        <div class="pane" id="pane-json">
+          <textarea id="jsonEdit" class="mono" rows="16"></textarea>
+          <button class="btn btn-p btn-sm" id="btnRecalc" style="margin-top:12px">Пересчитать по этому JSON</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- РАЗДЕЛ 2: БАЗА ЗНАНИЙ И QDRANT RAG -->
+    <div class="view" id="view-rag">
+      <div class="page-head">
+        <h1>Чат по каталогам СИАЛ (Smart Qdrant RAG)</h1>
+        <p>Гибридный поиск (Dense + Sparse + RRF) с расширением строительных синонимов, реранкером и диалогом по 2 952 фрагментам каталогов.</p>
+      </div>
+
+      <div class="card">
+        <div class="bar">
+          <div>
+            <h2 style="margin:0">ИИ-консультант по базе СИАЛ <span class="badge" id="ragBadge" style="margin-left:8px">загрузка...</span></h2>
+          </div>
+          <button class="btn btn-s btn-sm" id="ragClearBtn" type="button">Очистить чат</button>
+        </div>
+
+        <div class="chat-log" id="ragChatLog">
+          <div class="chat-empty" id="ragChatEmpty">
+            Задайте любой технический вопрос по профилям, штапикам, резинкам, фурнитуре или ГОСТам СИАЛ. Чат помнит контекст — можно задавать уточняющие вопросы.
+          </div>
+        </div>
+
+        <div class="chat-chips" id="ragChips">
+          <button type="button" class="chip" data-q="Какая резинка на витраж КП50?">Какая резинка на витраж КП50?</button>
+          <button type="button" class="chip" data-q="Штапик КПТ74 под 32 мм">Штапик КПТ74 под 32 мм</button>
+          <button type="button" class="chip" data-q="Чем отличается КПТ7416 от КПТ7410?">Чем отличается КПТ7416 от КПТ7410?</button>
+          <button type="button" class="chip" data-q="Какие двери исключаются по ГОСТ?">Какие двери исключаются по ГОСТ?</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 160px 140px;gap:10px">
+          <input id="ragQ" placeholder="Спросите про артикул, толщину СПД, уплотнитель или узел..." />
+          <select id="ragSys">
+            <option value="">Все системы</option>
+            <option value="КП50">КП50</option>
+            <option value="КПТ74">КПТ74</option>
+            <option value="КП45">КП45</option>
+            <option value="КП50К">КП50К</option>
+            <option value="КП40">КП40</option>
+            <option value="СТ71">СТ71</option>
+            <option value="СТ65">СТ65</option>
+            <option value="ST62">ST62</option>
+            <option value="КПТ60">КПТ60</option>
+            <option value="КПТ78">КПТ78</option>
+          </select>
+          <button class="btn btn-p" id="ragBtn" style="padding:10px 14px">Отправить</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <div class="bar">
+          <div>
+            <h2 style="margin:0">Справочник артикулов <span class="badge" id="kbStat" style="margin-left:8px">1 642 профиля + 389 комплектующих</span></h2>
+          </div>
+          <div style="display:flex;gap:8px;min-width:300px">
+            <input id="kbQuery" placeholder="Поиск: КП45551, КПС266, КПТ74, ТПУ-001ММ..." />
+            <button class="btn btn-s btn-sm" id="kbSearchBtn">Найти</button>
+          </div>
+        </div>
+        <div class="tbl-wrap" style="max-height:360px">
+          <table>
+            <thead><tr><th>Тип</th><th>Артикул</th><th>Назначение</th><th>Масса</th><th>Системы</th><th>Инерция</th><th>Стр.</th></tr></thead>
+            <tbody id="kbBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- РАЗДЕЛ 3: ИНСТРУКЦИЯ -->
+    <div class="view" id="view-guide">
+      <div class="page-head">
+        <h1>Инструкция по работе</h1>
+        <p>Выберите удобный способ: расчёт прямо в этом веб-сервисе или ручная настройка в своём чат-боте.</p>
+      </div>
+
+      <div class="tabs" id="guideTabs">
+        <button class="tab on" data-gt="web">Через веб-сервис</button>
+        <button class="tab" data-gt="manual">Вручную / Agent Skill</button>
+        <button class="tab" data-gt="arch">Архитектура и пайплайн</button>
+        <button class="tab" data-gt="bench">Сравнение моделей</button>
+      </div>
+
+      <!-- Подвкладка 1: Веб-сервис -->
+      <div class="gtab-pane on" id="gtab-web">
+        <div class="card">
+          <h2>Расчёт в веб-сервисе: 4 шага</h2>
+          <div class="step-list">
+            <div class="step-row">
+              <div class="step-num">01</div>
+              <div>
+                <div class="step-title">Загрузите чертёж</div>
+                <div class="step-desc">В разделе <b>«Калькулятор»</b>, блок <b>1. Чертёж и заказ</b>: перетащите PDF или PNG/JPG в поле загрузки, впишите номер заказа и цвет.</div>
+              </div>
+            </div>
+            <div class="step-row">
+              <div class="step-num">02</div>
+              <div>
+                <div class="step-title">Выберите конструктив и напишите пожелания</div>
+                <div class="step-desc">Блок <b>2. Конструктив</b>: системы витражей и дверей (эталон <b>КП50 + КПТ74</b>; остальные — по каталогу с пометкой «сверить вычеты») и заполнение. Подсказка под полями сразу скажет, если стекло не подходит системе. Блок <b>3. Пожелания</b> — обычным текстом, например «у Д-2 низ сэндвич, ленивая справа». Модель и ключ уже настроены.</div>
+              </div>
+            </div>
+            <div class="step-row">
+              <div class="step-num">03</div>
+              <div>
+                <div class="step-title">Запустите расчёт и проверьте эскизы</div>
+                <div class="step-desc">Нажмите <b>«Рассчитать чертёж»</b>. Около минуты: нейросеть снимет размеры с эскизов, код отсеет не-алюминиевые двери по ГОСТ, подберёт артикулы и разложит резы по хлыстам. Прочитайте плашки над результатом: красные — посчитать нельзя, жёлтые — нужно решение человека, зелёные — что сделано автоматически.</div>
+              </div>
+            </div>
+            <div class="step-row">
+              <div class="step-num">04</div>
+              <div>
+                <div class="step-title">Скачайте готовые документы (или поправьте за 5 секунд)</div>
+                <div class="step-desc">Нажмите кнопки скачивания в форматах <b>Word (.docx)</b> и <b>Excel (.xlsx)</b>. Если нужно уточнить размер или количество — откройте вкладку <b>«JSON от ИИ (правка)»</b>, измените цифру и нажмите <b>«Пересчитать»</b> без повторного обращения к ИИ.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <h2>Что вы получаете на выходе</h2>
+          <div class="out-grid">
+            <div class="out-box">
+              <b>Ведомость изделий (.docx и .xlsx)</b>
+              <span>Техническое задание с эскизами каждого изделия (вид изнутри, выносные размеры створок, ручки, «Ленивая», остекление), общей площадью и списком исключённых дверей.</span>
+            </div>
+            <div class="out-box">
+              <b>Спецификация материалов (.docx и .xlsx)</b>
+              <span>Заявка на материал с целым числом хлыстов (6000 и 6500 мм), массой профиля, фурнитурой, уплотнителями и отдельным подсчётом стеклопакетов и сэндвич-панелей.</span>
+            </div>
+            <div class="out-box">
+              <b>Карта раскроя и стеклопакеты (в Excel)</b>
+              <span>Отдельные листы: какой кусок из какого хлыста режется (с остатками) и поштучная ведомость стеклопакетов Ш×В для заказа на стекольном заводе.</span>
+            </div>
+            <div class="out-box">
+              <b>Поиск по каталогам СИАЛ (Qdrant RAG)</b>
+              <span>В разделе «Каталоги и RAG-чат» можно задать любой технический вопрос или найти любой из 1 642 профилей и 389 комплектующих с номером страницы PDF.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Подвкладка 2: Вручную / Agent Skill -->
+      <div class="gtab-pane" id="gtab-manual">
+        <div class="card">
+          <h2>Шаг 1. Выберите один удобный вариант (нужен только один)</h2>
+          <p style="font-size:13.5px;color:var(--mut);margin:0 0 6px">Не нужно скачивать всё сразу — выберите один из трёх вариантов под ваш чат-бот.</p>
+
+          <div class="opt-list">
+            <div class="opt-card featured">
+              <div>
+                <div class="opt-head">
+                  <h3>Вариант 1. Наша база знаний + готовые расчётные скрипты</h3>
+                  <span class="badge" style="background:var(--accent);color:#fff">Рекомендуется (55/55)</span>
+                </div>
+                <p class="opt-meta">
+                  <b>Что качать:</b> один архив <code class="mono">SIAL_chatbot_files.zip</code>.<br>
+                  <b>Почему лучше всего:</b> внутри то же расчётное ядро, что у веб-сервиса (<code class="mono">sial_core/</code>, <code class="mono">engine.py</code>, <code class="mono">report.py</code>), и каталоги СИАЛ — чат-бот не пишет формулы сам, а запускает наш код.<br>
+                  <b>Важно:</b> загружайте архив <b>целиком</b> и попросите чат-бот распаковать его — при загрузке файлов по одному теряются папки и скрипты не запустятся.
+                </p>
+              </div>
+              <div class="opt-actions">
+                <a class="btn btn-p btn-sm" href="/api/download/manual-pack" download>Скачать комплект + скрипты (.zip)</a>
+              </div>
+            </div>
+
+            <div class="opt-card">
+              <div>
+                <div class="opt-head">
+                  <h3>Вариант 2. Agent Skill + наша полная база знаний (без интернета)</h3>
+                </div>
+                <p class="opt-meta">
+                  <b>Что качать:</b> <code class="mono">SKILL.md</code> и архив <code class="mono">sial_knowledge_base.zip</code>.<br>
+                  <b>Когда нужен:</b> для ИИ-агентов (Claude Code / Antigravity / Cursor), если нет выхода в сеть, но нужны сразу все 1 642 профиля и 389 комплектующих СИАЛ.
+                </p>
+              </div>
+              <div class="opt-actions">
+                <a class="btn btn-s btn-sm" href="/api/download/kb-pack" download>Скачать базу знаний (.zip)</a>
+                <a class="btn btn-s btn-sm" href="/api/download/skill-pack" download>Скачать папку Skill (.zip)</a>
+              </div>
+            </div>
+
+            <div class="opt-card">
+              <div>
+                <div class="opt-head">
+                  <h3>Вариант 3. Один автономный файл Skill (если нужен 1 файл)</h3>
+                </div>
+                <p class="opt-meta">
+                  <b>Что качать:</b> один файл <code class="mono">SKILL.md</code>.<br>
+                  <b>Как работает:</b> кидаете один файл в чат с чертежом. Агент сам скачает каталоги с <code class="mono">sial-group.ru</code> и напишет скрипты по формулам из SKILL.md. Без интернета — минимальная база из реальных артикулов эталона. Самый автономный и самый приблизительный вариант: сверяйте с вариантом 1.
+                </p>
+              </div>
+              <div class="opt-actions">
+                <a class="btn btn-s btn-sm" href="/api/download/skill" download>Скачать SKILL.md (1 файл)</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <h2>Шаг 2. Откройте свой чат-бот и прикрепите файл + чертёж</h2>
+          <div class="ext-links" style="margin-bottom:16px">
+            <button type="button" class="btn btn-p btn-sm" id="copySysPromptBtn">Скопировать системный промпт (1 клик)</button>
+            <a class="btn btn-s btn-sm" id="openChatGptBtn" href="https://chatgpt.com/?q=%D0%9F%D0%BE%D1%81%D1%87%D0%B8%D1%82%D0%B0%D0%B9+%D0%BA%D0%BE%D0%BD%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%86%D0%B8%D0%B8+%D0%A1%D0%98%D0%90%D0%9B+%D0%9A%D0%9F50+%D0%B8+%D0%9A%D0%9F%D0%A274+%D0%BF%D0%BE+%D0%BF%D1%80%D0%B8%D0%BA%D1%80%D0%B5%D0%BF%D0%BB%D1%91%D0%BD%D0%BD%D0%BE%D0%BC%D1%83+%D1%87%D0%B5%D1%80%D1%82%D0%B5%D0%B6%D1%83.+%D0%A1%D0%BB%D0%B5%D0%B4%D1%83%D0%B9+%D0%BF%D1%80%D0%B8%D0%BA%D1%80%D0%B5%D0%BF%D0%BB%D1%91%D0%BD%D0%BD%D0%BE%D0%BC%D1%83+SKILL.md+%D0%B8+%D0%BE%D1%82%D0%B4%D0%B0%D0%B9+Excel+%D0%B8+Word." target="_blank" rel="noopener">Открыть ChatGPT</a>
+            <a class="btn btn-s btn-sm" href="https://claude.ai/new" target="_blank" rel="noopener">Открыть Claude</a>
+            <a class="btn btn-s btn-sm" href="https://chat.deepseek.com/" target="_blank" rel="noopener">Открыть DeepSeek</a>
+          </div>
+
+          <div class="out-grid" style="margin-top:0">
+            <div class="out-box">
+              <b>ChatGPT (обычный чат / Projects / GPT)</b>
+              <p>Прикрепите <code class="mono">SIAL_chatbot_files.zip</code> (или <code class="mono">SKILL.md</code>) и PDF через скрепку. В Projects или Custom GPT вставьте системный промпт в <b>Instructions</b>, архив — в <b>Files</b>, включите <b>Code Interpreter</b>.</p>
+            </div>
+            <div class="out-box">
+              <b>Claude (веб / Projects / Claude Code)</b>
+              <p>В вебе перетащите <code class="mono">SKILL.md</code> в <b>Project Knowledge</b>. В Claude Code распакуйте папку скилла в <code class="mono">.claude/skills/</code>.</p>
+            </div>
+            <div class="out-box">
+              <b>Antigravity / Cursor</b>
+              <p>Распакуйте <code class="mono">sial-aluminum-calc-skill.zip</code> в <code class="mono">.gemini/skills/</code> (Antigravity) или <code class="mono">.cursor/skills/</code> (Cursor) — скилл подключится сам.</p>
+            </div>
+            <div class="out-box">
+              <b>DeepSeek</b>
+              <p>В новом чате прикрепите <code class="mono">SKILL.md</code> вместе с PDF-чертежом и напишите: «Посчитай по SKILL.md».</p>
+            </div>
+          </div>
+
+          <details class="info-fold">
+            <summary>Готовый шаблон запроса для чертежа</summary>
+            <pre class="prompt-box" id="tplPrompt">Посчитай конструкции из алюминиевого профиля по прикреплённому чертежу, строго следуя SKILL.md.
+Если прикреплён SIAL_chatbot_files.zip — сначала распакуй его целиком и считай только его скриптами.
+- Система профилей: СИАЛ (ООО «ЛПЗ «СЕГАЛ»)
+- Витражи: СИАЛ КП50
+- Двери: СИАЛ КПТ74
+- Заполнение: 4х14х4х14х4 (40 мм)
+- Цвет: Белый
+- Пожелания: (например, у Д-2 низ сэндвич)
+
+Отдай файлы Ведомость_изделий и Спецификация_материалов (.xlsx и .docx) и перечисли все уведомления расчёта. Если каких-то данных на чертеже нет — так и напиши, не придумывай.</pre>
+            <button class="btn btn-s btn-sm" id="copyTplBtn" style="margin-top:10px">Скопировать шаблон запроса</button>
+          </details>
+        </div>
+      </div>
+
+      <!-- Подвкладка 3: Архитектура и полный пайплайн -->
+      <div class="gtab-pane" id="gtab-arch">
+        <div class="card">
+          <h2>Полный пайплайн: как сервис превращает чертёж в спецификацию</h2>
+          <p style="font-size:13.5px;color:var(--mut);margin:0 0 14px">Нейросеть отвечает <b>только</b> за чтение чертежа (Vision → JSON). Все вычеты, фильтрация ГОСТ, подбор артикулов, раскрой хлыстов и генерация документов выполняются детерминированным Python-ядром <code class="mono">sial_core/</code> без галлюцинаций.</p>
+          <div class="step-list">
+            <div class="step-row">
+              <div class="step-num">01</div>
+              <div>
+                <div class="step-title">Приём файла и подготовка изображений (app.py)</div>
+                <div class="step-desc">PDF-чертёж разбирается через <code class="mono">pdfplumber</code>: извлекается текстовый слой (если он есть) и каждая страница рендерится в PNG 200 DPI. Изображения PNG/JPG передаются напрямую.</div>
+              </div>
+            </div>
+            <div class="step-row">
+              <div class="step-num">02</div>
+              <div>
+                <div class="step-title">Извлечение геометрии Vision LLM + контекст Qdrant RAG</div>
+                <div class="step-desc">Модель <b>Qwen 3.7 Flash</b> (через RouterAI) получает страницы чертежа, текстовый слой, модульную базу знаний СИАЛ и релевантные фрагменты из <b>Qdrant Hybrid RAG</b>. На выходе — строгий JSON с марками, секциями, встроенными дверями, цветами и пожеланиями заказчика.</div>
+              </div>
+            </div>
+            <div class="step-row">
+              <div class="step-num">03</div>
+              <div>
+                <div class="step-title">Детерминированный ГОСТ-фильтр и валидация (sial_core/gost_filter.py, validator.py)</div>
+                <div class="step-desc">Даже если ИИ ошибётся, код сам отсеивает противопожарные (ДПС/ДПМ/EI), деревянные и деревоалюминиевые (ГОСТ 475, 25097…), стальные (ГОСТ 31173), ПВХ (ГОСТ 30674, 30970) и специальные двери — материал учитывается только рядом со словом «дверь». Проверяются габариты, сумма секций, ширина створок (550–1200 мм), импосты и дубли. Пожелания текстом применяются кодом (<code class="mono">wishes.py</code>); невыполнимые — делаются по умолчанию с уведомлением.</div>
+              </div>
+            </div>
+            <div class="step-row">
+              <div class="step-num">04</div>
+              <div>
+                <div class="step-title">Подбор профилей, штапиков и термовставок (sial_core/catalog.py)</div>
+                <div class="step-desc">У каждой системы своя таблица ролей профилей и штапиков (<code class="mono">systems.py</code>), каждый артикул сверен с каталогом. Нет точной толщины — ближайший больший штапик с предупреждением; нет профиля роли в системе — позиция не подставляется из другой системы, а помечается. Для эталона <b>КП50 + КПТ74</b> — формулы, сверенные с ПрофСтрой 4.19.91; для КП50К, КП45, КП40, СТ71, СТ65, ST62, КПТ60, КПТ78 — артикулы из каталога и приближённые вычеты (пометка «сверить с конструктором»).</div>
+              </div>
+            </div>
+            <div class="step-row">
+              <div class="step-num">05</div>
+              <div>
+                <div class="step-title">Инженерный расчёт и линейный раскрой хлыстов FFD (sial_core/calculator.py, nesting.py)</div>
+                <div class="step-desc">Считаются чистые длины стоек, ригелей, створок (например, створка КПТ74 в коробке: <code class="mono">W − 96</code>, <code class="mono">H − 57</code>), стеклопакетов и сэндвич-панелей. Алгоритм <b>First-Fit Decreasing</b> укладывает заготовки в хлысты 6000/6500 мм с пропилом 5 мм. Заготовки длиннее хлыста автоматически стыкуются с предупреждением <code class="mono">OVERSIZED_SPLICE</code>.</div>
+              </div>
+            </div>
+            <div class="step-row">
+              <div class="step-num">06</div>
+              <div>
+                <div class="step-title">Генерация эскизов и документов (report.py)</div>
+                <div class="step-desc"><code class="mono">matplotlib</code> рисует эскизы в стиле ПрофСтрой (вид изнутри, выносные размеры створок, «Ленивая», ручка, цвет СПД/сэндвича). <code class="mono">openpyxl</code> и <code class="mono">python-docx</code> собирают 4 готовых файла: Ведомость изделий и Спецификацию материалов (.xlsx и .docx).</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <h2>Откуда берутся данные и как устроен блочный монолит (Roadmap)</h2>
+          <p style="font-size:13.5px;color:var(--mut);margin:0 0 6px">Путь данных от официальных PDF-каталогов завода до готовых спецификаций и 100% тестового покрытия:</p>
+
+          <div class="roadmap">
+            <div class="rm-step">
+              <div class="rm-dot">01</div>
+              <div class="rm-head">
+                <h3>Сбор официальных PDF-каталогов СИАЛ (2024–2026)</h3>
+                <span class="badge">37 PDF → 2 031 позиция</span>
+              </div>
+              <p class="rm-desc">ETL-парсер <code class="mono">build_kb.py</code> разобрал официальные каталоги ООО «ЛПЗ «СЕГАЛ» в структурированную базу: <b>1 642 профиля</b> (<code class="mono">catalog_profiles.json</code>), <b>389 комплектующих</b> (<code class="mono">catalog_accessories.json</code>) и правила официальных ГОСТов РФ.</p>
+              <div class="rm-pills">
+                <span class="rm-pill mono">build_kb.py</span>
+                <span class="rm-pill mono">catalog_profiles.json</span>
+                <span class="rm-pill mono">catalog_accessories.json</span>
+                <span class="rm-pill mono">01_gost_and_filtering.md</span>
+              </div>
+            </div>
+
+            <div class="rm-step">
+              <div class="rm-dot">02</div>
+              <div class="rm-head">
+                <h3>Индексация в Smart Qdrant Hybrid RAG</h3>
+                <span class="badge">2 952 фрагмента</span>
+              </div>
+              <p class="rm-desc">Локальная векторная база объединяет <b>Dense-эмбеддинги</b> (<code class="mono">paraphrase-multilingual-MiniLM-L12-v2</code>), <b>Sparse TF-IDF</b>, слияние <b>Qdrant RRF</b>, словарь строительных синонимов и реранкер точных артикулов. Работает как подсказчик для ИИ и как инженерный чат.</p>
+              <div class="rm-pills">
+                <span class="rm-pill mono">rag_qdrant.py</span>
+                <span class="rm-pill">Dense + Sparse + RRF</span>
+                <span class="rm-pill">Синонимы + реранкер</span>
+              </div>
+            </div>
+
+            <div class="rm-step">
+              <div class="rm-dot">03</div>
+              <div class="rm-head">
+                <h3>Блочный монолит расчётного ядра (sial_core/)</h3>
+                <span class="badge">55/55 с инженером · 100% строк покрыто</span>
+              </div>
+              <p class="rm-desc">Модульная архитектура без циклических импортов, откалиброванная по выгрузке <b>ПрофСтрой 4.19.91</b>: 55/55 позиций и массы всех профилей совпадают с заявкой инженера. <b>243 теста</b>, <b>100%</b> строк ядра (956/956), golden-снимки каждой длины реза в 11 сценариях, проверка всех 12 систем на толщинах 4–56 мм и мутационное тестирование:</p>
+              <div class="rm-pills">
+                <span class="rm-pill"><b class="mono">notices.py</b> — цветные уведомления</span>
+                <span class="rm-pill"><b class="mono">gost_filter.py</b> — фильтр ГОСТ РФ</span>
+                <span class="rm-pill"><b class="mono">systems.py</b> — роли и штапики 12 систем</span>
+                <span class="rm-pill"><b class="mono">catalog.py</b> — подбор по каталогу, стекло, RAL</span>
+                <span class="rm-pill"><b class="mono">wishes.py</b> — пожелания текстом</span>
+                <span class="rm-pill"><b class="mono">validator.py</b> — защита от битых данных</span>
+                <span class="rm-pill"><b class="mono">nesting.py</b> — раскрой FFD + стыковка</span>
+                <span class="rm-pill"><b class="mono">calculator.py</b> — расчёт и спецификация</span>
+              </div>
+            </div>
+
+            <div class="rm-step">
+              <div class="rm-dot">04</div>
+              <div class="rm-head">
+                <h3>Отчёты, веб-сервис и портативный Agent Skill</h3>
+                <span class="badge">3 способа внедрения</span>
+              </div>
+              <p class="rm-desc">Генерация монохромных эскизов и 4 готовых документов (<code class="mono">.xlsx</code> / <code class="mono">.docx</code>), FastAPI-сервер с интерфейсом, а также готовый пакет для внешних чат-ботов и автономный <code class="mono">SKILL.md</code>.</p>
+              <div class="rm-pills">
+                <span class="rm-pill mono">report.py</span>
+                <span class="rm-pill mono">app.py</span>
+                <span class="rm-pill mono">web/index.html</span>
+                <span class="rm-pill mono">skill/sial-aluminum-calc/SKILL.md</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <h2>Что будет, если в чертеже нет таблицы или подписей?</h2>
+          <div class="tbl-wrap" style="max-height:none">
+            <table>
+              <thead><tr><th>Ситуация в загруженном файле</th><th>Как реагирует сервис</th></tr></thead>
+              <tbody>
+                <tr><td><b>1. Есть только эскизы с подписями и размерами (без таблицы)</b></td><td>Работает штатно: Vision LLM снимает марки, размеры, секции и встроенные двери прямо с эскизов (если количество не указано — принимается 1 шт.).</td></tr>
+                <tr><td><b>2. Нет таблицы и текстовых марок — только цифры размеров на эскизах</b></td><td>Присваивает временные марки (<code class="mono">В-1</code>, <code class="mono">Д-1</code>), рассчитывает геометрию по размерным линиям и <b>прямо предупреждает</b> пользователя проверить количество и назначение конструкций.</td></tr>
+                <tr><td><b>3. Нет вообще никаких цифр и подписей («слепой» эскиз / фото)</b></td><td><b>Не галлюцинирует:</b> возвращает ошибку <code class="mono">422 / INSUFFICIENT_DATA</code> и прямо сообщает, что на чертеже отсутствуют размеры и расчёт невозможен.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Подвкладка 4: Сравнение моделей -->
+      <div class="gtab-pane" id="gtab-bench">
+        <div class="card">
+          <h2>Сравнение моделей на эталонном заказе №1797</h2>
+          <p style="font-size:13px;color:var(--mut);margin:0 0 14px">Честный прогон без подсказки few-shot: модель читает PDF-чертёж с нуля, а результат сверяется по всем 55 позициям с заявкой инженера-конструктора.</p>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Модель</th><th>Совпадение</th><th>Время</th><th>Вывод по тестированию</th></tr></thead>
+              <tbody>
+                <tr><td><b>Qwen 3.7 Flash</b></td><td><b>55 / 55 (100%)</b></td><td>35–58 с</td><td>Рекомендуется по умолчанию. Точно читает эскизы, отсеивает не-алюминиевые двери и ловит расхождения таблицы с чертежом.</td></tr>
+                <tr><td>Claude Sonnet 5.5</td><td>41 / 55 (75%)</td><td>42 с</td><td>Корректный отбор и двери, но без подсказки оставляет среднюю секцию 780 без деления на 390+390.</td></tr>
+                <tr><td>GPT-4.1</td><td>40 / 55 (73%)</td><td>26 с</td><td>Не поделила секцию 780 и разделила створки Д-2 поровну.</td></tr>
+                <tr><td>Ручной режим без Python</td><td>&lt; 10%</td><td>51 с</td><td>Без расчётного движка модели пропускают встроенные двери в витражах и ошибаются в раскрое хлыстов.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Полноэкранный онбординг (2-панельный wizard) -->
+<div class="onb-backdrop" id="onbModal" role="dialog" aria-modal="true">
+  <div class="onb-side">
+    <div>
+      <div class="onb-side-title">ИИ-конструктор СИАЛ</div>
+      <div class="onb-side-sub">Как пользоваться сервисом: способы работы, поля формы, результат.</div>
+      <div class="onb-steps-nav" id="onbNav"></div>
+    </div>
+    <button type="button" class="btn btn-s btn-sm" id="onbSkipBtn" style="width:100%">Пропустить</button>
+  </div>
+  <div class="onb-main">
+    <div class="onb-inner">
+      <div class="onb-kicker" id="onbStepLbl"></div>
+      <h2 id="onbTitle"></h2>
+      <div id="onbBody"></div>
+    </div>
+    <div class="onb-bar">
+      <button type="button" class="btn btn-s" id="onbPrevBtn">Назад</button>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" class="btn btn-s" id="onbDemoBtn" style="display:none">Посмотреть демо-расчёт</button>
+        <button type="button" class="btn btn-p" id="onbNextBtn">Далее</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let selectedFile = null;
+let keyMode = 'server';
+let healthData = {};
+
+function updateKeyHint(){
+  if (keyMode === 'server') {
+    $('apiKey').style.display = 'none';
+    $('serverKeyStatus').style.display = 'block';
+    $('serverKeyStatus').textContent = healthData.has_routerai_key
+      ? 'Серверный ключ подключён'
+      : 'Серверный ключ не найден — выберите «Свой ключ»';
+  } else {
+    $('apiKey').style.display = 'block';
+    $('serverKeyStatus').style.display = 'none';
+  }
+}
+
+// Диапазоны заполнения по системам — те же, что в sial_core/systems.py
+const GLAZING = {
+  'СИАЛ КП50': [24, 54], 'СИАЛ КП50К': [24, 54], 'СИАЛ КП45': [4, 24], 'СИАЛ КП40': [4, 24],
+  'СИАЛ КПТ74': [18, 54], 'СИАЛ СТ71': [16, 56], 'СИАЛ СТ65': [10, 50], 'СИАЛ ST62': [24, 44],
+  'СИАЛ КПТ60': [4, 40], 'СИАЛ КПТ78': [48, 56]
+};
+function glassThick(v){
+  const m = String(v).match(/\((\d+)\s*мм\)|(\d+)\s*мм/i);
+  if (m) return Number(m[1] || m[2]);
+  const parts = String(v).split(/[хx×*]/i).map(t => parseFloat(t)).filter(n => !isNaN(n));
+  return parts.length > 1 ? parts.reduce((a, b) => a + b, 0) : (parts[0] || null);
+}
+function updateSysHint(){
+  const vs = $('vitrageSys').value, ds = $('doorSys').value, t = glassThick(getGlassVal());
+  const short = x => x.replace('СИАЛ ', '');
+  const lines = [];
+  if (vs === 'СИАЛ КП50' && ds === 'СИАЛ КПТ74') lines.push('<b>Эталонная пара.</b> Артикулы и вычеты сверены с заявкой инженера-конструктора.');
+  else lines.push('<b>Артикулы из каталога СИАЛ, вычеты приближённые.</b> В результате будет пометка «сверить с конструктором».');
+  for (const [name, kind] of [[vs, 'витражей'], [ds, 'дверей']]) {
+    const r = GLAZING[name];
+    if (r && t && (t < r[0] || t > r[1])) lines.push(`Заполнение ${t} мм вне диапазона ${short(name)} (${r[0]}–${r[1]} мм) для ${kind} — расчёт выполнится с предупреждением.`);
+  }
+  $('sysHint').innerHTML = lines.join('<br>');
+}
+['vitrageSys', 'doorSys', 'glassSelect'].forEach(id => $(id).addEventListener('change', updateSysHint));
+$('glassCustom').addEventListener('input', updateSysHint);
+$('glassSelect').addEventListener('change', () => {
+  $('glassCustom').style.display = $('glassSelect').value === '__custom__' ? 'block' : 'none';
+});
+document.querySelectorAll('#keyModeSeg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#keyModeSeg button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); keyMode = b.dataset.km; updateKeyHint();
+}));
+document.querySelectorAll('.side-nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.side-nav button').forEach(x => x.classList.remove('on'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+  b.classList.add('on'); $('view-' + b.dataset.v).classList.add('on');
+}));
+document.querySelectorAll('#guideTabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#guideTabs button').forEach(x => x.classList.remove('on'));
+  document.querySelectorAll('.gtab-pane').forEach(p => p.classList.remove('on'));
+  b.classList.add('on'); $('gtab-' + b.dataset.gt).classList.add('on');
+}));
+$('copyTplBtn').onclick = () => {
+  navigator.clipboard.writeText($('tplPrompt').textContent);
+  $('copyTplBtn').textContent = 'Скопировано';
+  setTimeout(() => $('copyTplBtn').textContent = 'Скопировать шаблон запроса', 1800);
+};
+$('copySysPromptBtn').onclick = async () => {
+  const btn = $('copySysPromptBtn');
+  btn.disabled = true; btn.textContent = 'Копирую...';
+  try {
+    const txt = await fetch('/api/download/prompt').then(r => r.text());
+    await navigator.clipboard.writeText(txt);
+    btn.textContent = 'Системный промпт скопирован';
+    setTimeout(() => btn.textContent = 'Скопировать системный промпт (1 клик)', 2200);
+  } catch (e) {
+    btn.textContent = 'Не удалось скопировать';
+    setTimeout(() => btn.textContent = 'Скопировать системный промпт (1 клик)', 2200);
+  } finally { btn.disabled = false; }
+};
+
+fetch('/api/health').then(r=>r.json()).then(d=>{
+  healthData = d;
+  updateKeyHint();
+  if (d.rag && d.rag.total_chunks) {
+    const m = d.rag.search_mode === 'hybrid_dense_sparse_rrf' ? 'Hybrid Dense + Sparse + RRF' : 'Sparse TF-IDF';
+    $('ragBadge').textContent = `${m}, ${d.rag.total_chunks} чанков`;
+  } else { $('ragBadge').textContent = 'индекс не собран'; }
+});
+updateKeyHint();
+updateSysHint();
+
+$('fileInput').addEventListener('change', e => {
+  selectedFile = e.target.files[0] || null;
+  $('fileName').textContent = selectedFile ? selectedFile.name : 'Файл не выбран';
+});
+const dz = $('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  if (e.dataTransfer.files[0]) { selectedFile = e.dataTransfer.files[0]; $('fileName').textContent = selectedFile.name; }
+});
+
+document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  btn.classList.add('on'); $('pane-'+btn.dataset.t).classList.add('on');
+}));
+
+function showErr(msg){ const e=$('errBox'); e.textContent=msg; e.style.display=msg?'block':'none'; }
+
+function renderResult(d){
+  $('resultBox').style.display='block';
+  $('kArea').textContent = d.summary.area_m2;
+  $('kGlass').textContent = d.summary.glass_m2;
+  $('kMass').textContent = d.summary.profile_kg;
+  $('kPos').textContent = d.summary.positions;
+  $('dlVed').href = d.downloads.vedomost;
+  $('dlSpec').href = d.downloads.specification;
+  $('dlVedDoc').href = d.downloads.vedomost_docx;
+  $('dlSpecDoc').href = d.downloads.specification_docx;
+  $('glazingNote').textContent = `Подобрано по каталогу СИАЛ: ${d.glass_info.short}, термовставка: ${d.glass_info.thermo}; штапик: ${d.glass_info.bead}, цвет «${d.order.color}»`;
+  $('orderBadge').textContent = `Заказ № ${d.order.order || 'AI-001'}`;
+  const noticeList = (d.notices && d.notices.length)
+    ? d.notices
+    : (d.warnings || []).map(m => ({ level: 'warning', code: 'NOTICE', message: m }));
+  if (noticeList.length) {
+    const rank = { error: 0, warning: 1, info: 2 };
+    const lbl = { error: 'Ошибка', warning: 'Предупреждение', info: 'Инфо' };
+    const sorted = [...noticeList].sort((a, b) => (rank[a.level] ?? 1) - (rank[b.level] ?? 1));
+    $('warnBox').style.display = 'grid';
+    $('warnBox').innerHTML = sorted.map(n => {
+      const lv = ['error', 'warning', 'info'].includes(n.level) ? n.level : 'warning';
+      return `<div class="notice-row lvl-${lv}"><span class="notice-tag">${lbl[lv]}</span><span>${escHtml(n.message)}</span></div>`;
+    }).join('');
+  } else { $('warnBox').style.display = 'none'; }
+  if (d.summary.ref_match) { $('matchBadge').style.display='inline-block'; $('matchBadge').textContent = 'Совпадение с конструктором: ' + d.summary.ref_match; }
+  else { $('matchBadge').style.display='none'; }
+
+  $('skGrid').innerHTML = d.sketches.map(s => `
+    <div class="sk-item">
+      <div class="meta">${s.mark} — ${s.size} мм, ${s.qty} шт., ${s.system}</div>
+      <img src="${s.url}" alt="${s.mark}" />
+    </div>`).join('');
+
+  $('specBody').innerHTML = d.spec.map(r => `
+    <tr>
+      <td class="mono">${r.art || ''}</td><td>${r.name}</td><td>${r.color || ''}</td>
+      <td><b>${r.qty}</b></td><td>${r.unit}</td><td>${r.mass ?? ''}</td><td>${r.bar ?? ''}</td><td>${r.bars ?? ''}</td>
+    </tr>`).join('');
+
+  $('exclBody').innerHTML = (d.excluded || []).map(x => `<tr><td><b>${x.mark}</b></td><td>${x.reason}</td></tr>`).join('') || '<tr><td colspan="2">Нет исключённых позиций</td></tr>';
+  $('jsonEdit').value = JSON.stringify(d.order, null, 2);
+  $('resultBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function getGlassVal(){
+  return $('glassSelect').value === '__custom__' ? ($('glassCustom').value.trim() || '4х14х4х14х4 (40мм)') : $('glassSelect').value;
+}
+
+async function run(demo){
+  showErr('');
+  const fd = new FormData();
+  if (selectedFile && !demo) fd.append('file', selectedFile);
+  fd.append('order_number', $('orderNumber').value);
+  fd.append('color', $('colorInput').value);
+  fd.append('glass', getGlassVal());
+  fd.append('vitrage_system', $('vitrageSys').value);
+  fd.append('door_system', $('doorSys').value);
+  fd.append('bottom_fill', $('bottomFill').value);
+  fd.append('lazy_side', $('lazySide').value);
+  fd.append('custom_prompt', $('customPrompt').value);
+  fd.append('provider', 'routerai');
+  fd.append('key_mode', keyMode);
+  fd.append('model', $('modelSelect').value);
+  fd.append('api_key', $('apiKey').value);
+  fd.append('demo_mode', demo ? 'true' : 'false');
+  $('btnRun').disabled = $('btnDemo').disabled = true;
+  if (!demo && !selectedFile) { $('btnRun').disabled = $('btnDemo').disabled = false; showErr('Сначала загрузите чертёж в разделе 1 — или запустите демо.'); return; }
+  $('btnRun').textContent = demo ? 'Рассчитать чертёж' : 'Читаю чертёж и считаю…';
+  try {
+    const r = await fetch('/api/calculate', { method:'POST', body:fd });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || 'Ошибка расчёта');
+    renderResult(data);
+  } catch (e) { showErr(e.message); }
+  finally {
+    $('btnRun').disabled = $('btnDemo').disabled = false;
+    $('btnRun').textContent = 'Рассчитать чертёж';
+  }
+}
+
+$('btnRun').onclick = () => run(false);
+$('btnDemo').onclick = () => run(true);
+$('btnRecalc').onclick = async () => {
+  showErr('');
+  try {
+    const order = JSON.parse($('jsonEdit').value);
+    const r = await fetch('/api/recalculate', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({order}) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || 'Ошибка пересчёта');
+    renderResult(data);
+  } catch (e) { showErr(e.message); }
+};
+
+async function searchKb(q){
+  const r = await fetch('/api/kb/search?limit=25&q=' + encodeURIComponent(q || ''));
+  const d = await r.json();
+  $('kbStat').textContent = `${d.total_profiles} профилей, ${d.total_accessories} комплектующих`;
+  $('kbBody').innerHTML = d.results.map(x => `
+    <tr><td>${x.kind}</td><td class="mono"><b>${x.art}</b></td><td>${x.purpose}</td>
+    <td>${x.mass}</td><td>${x.systems}</td><td class="mono">${x.extra}</td><td>${x.page}</td></tr>`).join('') || '<tr><td colspan="7">Ничего не найдено</td></tr>';
+}
+$('kbSearchBtn').onclick = () => searchKb($('kbQuery').value);
+$('kbQuery').addEventListener('keydown', e => { if (e.key === 'Enter') searchKb($('kbQuery').value); });
+searchKb('КПТ74');
+
+function mdToHtml(md){
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  const lines = String(md || '').split(/\r?\n/);
+  let html = '', i = 0;
+  while (i < lines.length) {
+    const l = lines[i].trim();
+    if (!l) { i++; continue; }
+    if (l.startsWith('|') && i + 1 < lines.length && /^\|[\s:-]+\|/.test(lines[i+1].trim())) {
+      const ths = l.split('|').slice(1, -1).map(c => `<th>${inl(c.trim())}</th>`).join('');
+      i += 2;
+      let rows = '';
+      while (i < lines.length && lines[i].trim().startsWith('|')) {
+        const tds = lines[i].trim().split('|').slice(1, -1).map(c => `<td>${inl(c.trim())}</td>`).join('');
+        rows += `<tr>${tds}</tr>`;
+        i++;
+      }
+      html += `<table><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table>`;
+      continue;
+    }
+    if (/^#{1,4}\s+/.test(l)) { html += `<h4>${inl(l.replace(/^#{1,4}\s+/,''))}</h4>`; i++; continue; }
+    if (/^[-*]\s+/.test(l)) {
+      let items = '';
+      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+        items += `<li>${inl(lines[i].trim().replace(/^[-*]\s+/,''))}</li>`; i++;
+      }
+      html += `<ul>${items}</ul>`;
+      continue;
+    }
+    html += `<p>${inl(l)}</p>`; i++;
+  }
+  return html;
+}
+
+let ragHistory = [];
+
+function escHtml(s){
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function appendChatMsg(role, htmlContent, hits){
+  const empty = $('ragChatEmpty');
+  if (empty) empty.remove();
+  const log = $('ragChatLog');
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + (role === 'user' ? 'user' : 'bot');
+  let body = htmlContent;
+  if (role !== 'user' && hits && hits.length) {
+    const srcCards = hits.map((h, i) => `
+      <div class="hit-card">
+        <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;color:var(--mut)">
+          <span><b>#${i+1} ${escHtml(h.source_file)}</b>, стр. ${h.page} (<span class="mono">${escHtml(h.doc_type)}</span>)</span>
+          <span class="mono">RRF: ${h.score}</span>
+        </div>
+        <div style="white-space:pre-wrap;color:var(--ink)">${escHtml(h.text.slice(0, 320))}${h.text.length > 320 ? '…' : ''}</div>
+      </div>`).join('');
+    body += `<details class="src-details"><summary>Источники из каталогов СИАЛ (${hits.length})</summary><div class="src-list">${srcCards}</div></details>`;
+  }
+  div.innerHTML = body;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  return div;
+}
+
+async function askRag(presetQ){
+  const q = (presetQ || $('ragQ').value).trim();
+  if (!q) return;
+  $('ragQ').value = '';
+  $('ragBtn').disabled = true; $('ragBtn').textContent = 'Думаю...';
+  appendChatMsg('user', escHtml(q));
+  const pending = appendChatMsg('bot', '<span style="color:var(--mut)">Ищу по базе Qdrant RAG и формирую ответ...</span>');
+  try {
+    const r = await fetch('/api/rag/ask', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        question: q, system_filter: $('ragSys').value,
+        provider: 'routerai', key_mode: keyMode,
+        model: $('modelSelect').value, api_key: $('apiKey').value,
+        top_k: 6, history: ragHistory.slice(-6)
+      })
+    });
+    const d = await r.json();
+    pending.remove();
+    const ansText = d.answer || (d.hits && d.hits.length
+      ? 'Найдены релевантные фрагменты в каталогах СИАЛ (LLM-ответ отключён без API-ключа — раскройте источники ниже).'
+      : 'По вашему запросу ничего не найдено в каталогах СИАЛ.');
+    appendChatMsg('bot', mdToHtml(ansText), d.hits || []);
+    ragHistory.push({ role: 'user', content: q });
+    ragHistory.push({ role: 'assistant', content: ansText.slice(0, 1200) });
+  } catch (e) {
+    pending.remove();
+    appendChatMsg('bot', `<span style="color:var(--danger)">Ошибка: ${escHtml(e.message)}</span>`);
+  } finally {
+    $('ragBtn').disabled = false; $('ragBtn').textContent = 'Отправить';
+    $('ragQ').focus();
+  }
+}
+$('ragBtn').onclick = () => askRag();
+$('ragQ').addEventListener('keydown', e => { if (e.key === 'Enter') askRag(); });
+document.querySelectorAll('#ragChips .chip').forEach(c => c.addEventListener('click', () => askRag(c.dataset.q)));
+$('ragClearBtn').onclick = () => {
+  ragHistory = [];
+  $('ragChatLog').innerHTML = '<div class="chat-empty" id="ragChatEmpty">Чат очищен. Задайте новый вопрос по каталогам СИАЛ.</div>';
+};
+
+// Онбординг: конкретно — способы работы, поля формы, результат, чат-боты и Skill
+const ONB_STEPS = [
+  { nav: 'Что делает сервис', title: 'Чертёж витражей и дверей → ведомость и заявка на материал',
+    body: '<p class="onb-lead">Загружаете PDF или фото чертежа. Через минуту получаете два документа, как у конструктора в ПрофСтрой, — в Excel и Word:</p><div class="onb-fields"><div class="onb-f"><div class="onb-f-name">Ведомость изделий</div><div class="onb-f-what">Эскиз каждого витража и двери с размерами, количество, площадь, заполнение.</div></div><div class="onb-f"><div class="onb-f-name">Спецификация</div><div class="onb-f-what">Заявка на материал: артикулы СИАЛ, сколько хлыстов 6000/6500 мм, масса, раскрой, комплектующие, стеклопакеты с размерами.</div></div><div class="onb-f"><div class="onb-f-name">Что отсеивается</div><div class="onb-f-what">Противопожарные, деревянные, стальные и ПВХ-двери не считаются — они попадут во вкладку «Исключено из расчёта» с указанием ГОСТ.</div></div></div><p class="onb-note">Нейросеть только читает чертёж: марки, габариты, разбивку. Артикулы, длины резов и массы считает программа по каталогам СИАЛ — одинаково при каждом запуске.</p>' },
+  { nav: 'Три способа работы', title: 'Где можно считать',
+    body: '<div class="onb-fields"><div class="onb-f"><div class="onb-f-name">1. Этот сайт</div><div class="onb-f-what">Ничего не нужно устанавливать. Загрузили чертёж, нажали «Рассчитать», скачали файлы.<span class="onb-ex">Где: раздел «Калькулятор» слева</span></div></div><div class="onb-f"><div class="onb-f-name">2. Ваш ChatGPT или Claude</div><div class="onb-f-what">Скачиваете наш архив со скриптами и загружаете в свой чат-бот вместе с чертежом. Чат-бот запускает тот же расчёт, что и сайт. Наш сервер не нужен.<span class="onb-ex">Где: «Инструкция» → «Вручную / Agent Skill»</span></div></div><div class="onb-f"><div class="onb-f-name">3. Agent Skill</div><div class="onb-f-what">Для ИИ-агентов, которые работают с файлами на компьютере: Claude Code, Cursor. Ставится один раз, дальше агент сам считает чертежи из папки.<span class="onb-ex">Где: там же, кнопка «Скачать папку Skill (.zip)»</span></div></div></div><p class="onb-note">Результат одинаковый во всех трёх способах — расчётная часть общая.</p>' },
+  { nav: 'Блок 1: чертёж и заказ', title: 'Блок 1 формы — чертёж, номер, цвет',
+    body: '<div class="onb-fields"><div class="onb-f"><div class="onb-f-name">Чертёж</div><div class="onb-f-what">PDF, PNG или JPG. Подойдёт лист из проекта или фото с телефона. Таблица спецификации на листе не обязательна — размеры читаются с эскизов.<span class="onb-ex">Как: перетащите файл в большое поле или нажмите на него</span></div></div><div class="onb-f"><div class="onb-f-name">Номер заказа</div><div class="onb-f-what">Попадёт в шапку документов. Можно не заполнять.<span class="onb-ex">Пример: 1797, 2026-045</span></div></div><div class="onb-f"><div class="onb-f-name">Цвет профиля</div><div class="onb-f-what">Один цвет на весь заказ. RAL сверяется с каталогом RAL Classic: несуществующий номер посчитается, но с предупреждением. Разные цвета для разных изделий — в пожеланиях.<span class="onb-ex">Пример: Белый, RAL 7024, RAL 9005</span></div></div></div>' },
+  { nav: 'Блок 2: системы и стекло', title: 'Блок 2 формы — системы СИАЛ и заполнение',
+    body: '<div class="onb-fields"><div class="onb-f"><div class="onb-f-name">Система витражей</div><div class="onb-f-what">КП50 — проверена на реальном заказе: 55 из 55 позиций совпали с инженером. КП50К, КП45, КП40 — артикулы из каталога, вычеты приближённые, в результате будет пометка «сверить».<span class="onb-ex">По умолчанию: КП50</span></div></div><div class="onb-f"><div class="onb-f-name">Система дверей</div><div class="onb-f-what">КПТ74 — проверена. СТ71, СТ65, ST62, КПТ60, КПТ78, КП45, КП40 — по каталогу, с пометкой.<span class="onb-ex">По умолчанию: КПТ74</span></div></div><div class="onb-f"><div class="onb-f-name">Заполнение</div><div class="onb-f-what">Стеклопакет на весь заказ. Под полем сразу видно, подходит ли толщина выбранной системе. Нет в списке — «Другая формула…».<span class="onb-ex">Пример: СПД 40 мм, СПО 24 мм, 4х10х4х10х4, Сэндвич 40мм</span></div></div><div class="onb-f"><div class="onb-f-name">Двери (свёрнуто)</div><div class="onb-f-what">Низ створок: как основное заполнение или сэндвич-панель. Пассивная створка у двупольных: авто (более узкая), слева или справа — вид изнутри.<span class="onb-ex">Обычно можно не трогать</span></div></div></div>' },
+  { nav: 'Блок 3: пожелания и запуск', title: 'Блок 3 — пожелания обычным текстом',
+    body: '<p class="onb-lead">Пишите через точку с запятой, называя изделия марками с чертежа. Сервис понимает:</p><div class="onb-fields"><div class="onb-f"><div class="onb-f-name">Цвет по маркам</div><div class="onb-f-what"><span class="onb-ex">«В-1 в RAL 7024, двери белые»</span></div></div><div class="onb-f"><div class="onb-f-name">Исключить изделие</div><div class="onb-f-what"><span class="onb-ex">«Д-1 исключить»</span></div></div><div class="onb-f"><div class="onb-f-name">Низ двери и створка</div><div class="onb-f-what"><span class="onb-ex">«у Д-2 низ сэндвич, ленивая справа»</span></div></div><div class="onb-f"><div class="onb-f-name">Количество и стекло</div><div class="onb-f-what"><span class="onb-ex">«В-2 3 шт; стекло 32 мм»</span></div></div></div><p class="onb-note">Если пожелание невозможно в системе (например, открывание внутрь в КПТ74) — посчитается по умолчанию, а в результате будет написано, что и почему. Непонятую фразу сервис тоже покажет, а не проигнорирует.</p><div class="onb-fields" style="margin-top:18px"><div class="onb-f"><div class="onb-f-name">«Рассчитать чертёж»</div><div class="onb-f-what">Около минуты, один платный запрос к нейросети.</div></div><div class="onb-f"><div class="onb-f-name">«Демо: заказ №1797»</div><div class="onb-f-what">Бесплатно и без нейросети — посмотреть, как выглядит результат.</div></div><div class="onb-f"><div class="onb-f-name">Модель и ключ (свёрнуто)</div><div class="onb-f-what">Менять не нужно. Для сложных многолистовых схем можно выбрать Claude Sonnet 5.5. «Свой ключ» — если считать со своего счёта RouterAI.</div></div></div>' },
+  { nav: 'Что вы получите', title: 'Результат расчёта',
+    body: '<div class="onb-fields"><div class="onb-f"><div class="onb-f-name">Четыре числа сверху</div><div class="onb-f-what">Площадь изделий, м² · стеклопакеты, м² · масса профиля, кг · позиций в заявке.</div></div><div class="onb-f"><div class="onb-f-name">Эскизы изделий</div><div class="onb-f-what">Проверьте: все ли марки на месте, совпадают ли размеры с чертежом.</div></div><div class="onb-f"><div class="onb-f-name">Заявка на материал</div><div class="onb-f-what">Таблица спецификации и раскрой каждого хлыста.</div></div><div class="onb-f"><div class="onb-f-name">Исключено из расчёта</div><div class="onb-f-what">Какие двери отсеяны и по какому ГОСТ.</div></div><div class="onb-f"><div class="onb-f-name">JSON от ИИ (правка)</div><div class="onb-f-what">Что прочитала нейросеть. Ошиблась в размере — исправьте цифру и нажмите «Пересчитать по этому JSON». Повторного платного запроса не будет.</div></div><div class="onb-f"><div class="onb-f-name">Скачать</div><div class="onb-f-what">Ведомость и Спецификация — каждая в .xlsx и .docx.</div></div></div><div class="onb-cards one" style="gap:8px;margin-top:18px"><div class="notice-row lvl-error"><span class="notice-tag">Ошибка</span><span>Посчитать нельзя: на чертеже нет размеров или нет алюминиевых конструкций.</span></div><div class="notice-row lvl-warning"><span class="notice-tag">Внимание</span><span>Посчитано, но проверьте: стекло не подходит системе, цвета нет в RAL, вычеты приближённые.</span></div><div class="notice-row lvl-info"><span class="notice-tag">Инфо</span><span>Что сделано автоматически: учтённые пожелания, исключённые двери.</span></div></div>' },
+  { nav: 'ChatGPT, Claude и Skill', title: 'Как считать в своём чат-боте или агенте',
+    body: '<div class="onb-steps"><div class="onb-row"><span class="onb-n">1</span><div><b>ChatGPT или Claude в браузере</b><p>«Инструкция» → «Вручную / Agent Skill» → «Скачать комплект + скрипты (.zip)». В чате прикрепите <b>архив целиком</b> и чертёж, вставьте шаблон запроса (кнопка «Скопировать шаблон запроса» там же). В ChatGPT должен быть включён анализ данных — чат-бот распакует архив и запустит расчёт.</p></div></div><div class="onb-row"><span class="onb-n">2</span><div><b>Agent Skill — что это</b><p>Папка с инструкцией SKILL.md: таблицы систем и штапиков, вычеты, правила отсева по ГОСТ. ИИ-агент сам открывает её, когда видит задачу «посчитать витражи СИАЛ».</p></div></div><div class="onb-row"><span class="onb-n">3</span><div><b>Как поставить скилл</b><p>Скачайте «папку Skill (.zip)» и распакуйте: для Claude Code — в <b>.claude/skills/</b>, для Cursor — в <b>.cursor/skills/</b>. Затем положите чертёж в рабочую папку и напишите агенту: «посчитай витражи и двери по чертежу».</p></div></div></div><p class="onb-note">Нужно найти артикул или проверить штапик — раздел «Каталоги и RAG-чат»: поиск по 37 каталогам СИАЛ, ответ со ссылкой на PDF и страницу.</p>' },
+];
+let onbIdx = 0;
+function renderOnb(){
+  const s = ONB_STEPS[onbIdx];
+  $('onbStepLbl').textContent = `${String(onbIdx + 1).padStart(2, '0')} / ${String(ONB_STEPS.length).padStart(2, '0')}`;
+  $('onbTitle').textContent = s.title;
+  $('onbBody').innerHTML = s.body;
+  $('onbNav').innerHTML = ONB_STEPS.map((st, i) => {
+    const cls = i === onbIdx ? 'on' : (i < onbIdx ? 'done' : '');
+    const mark = i + 1;
+    return `<button type="button" class="onb-step-btn ${cls}" data-oi="${i}"><span class="onb-step-num">${mark}</span><span>${st.nav}</span></button>`;
+  }).join('');
+  document.querySelectorAll('#onbNav .onb-step-btn').forEach(b => b.addEventListener('click', () => {
+    onbIdx = Number(b.dataset.oi); renderOnb();
+  }));
+  $('onbPrevBtn').style.visibility = onbIdx === 0 ? 'hidden' : 'visible';
+  const isLast = onbIdx === ONB_STEPS.length - 1;
+  $('onbDemoBtn').style.display = isLast ? 'inline-flex' : 'none';
+  $('onbNextBtn').textContent = isLast ? 'Открыть калькулятор' : `Далее: ${ONB_STEPS[onbIdx + 1].nav}`;
+}
+function openOnb(idx = 0){ onbIdx = idx; renderOnb(); $('onbModal').classList.add('on'); document.body.style.overflow = 'hidden'; }
+function closeOnb(){ $('onbModal').classList.remove('on'); document.body.style.overflow = ''; try { localStorage.setItem('sial_onb_v5', '1'); } catch(_){} }
+$('openOnbBtn').onclick = () => openOnb(0);
+$('onbSkipBtn').onclick = closeOnb;
+$('onbPrevBtn').onclick = () => { if (onbIdx > 0) { onbIdx--; renderOnb(); } };
+$('onbNextBtn').onclick = () => { if (onbIdx < ONB_STEPS.length - 1) { onbIdx++; renderOnb(); } else closeOnb(); };
+$('onbDemoBtn').onclick = () => { closeOnb(); run(true); };
+// ?onb=3 — открыть гид на шаге 3, ?onb=0 — не показывать; ?view=rag|guide — открыть раздел
+const QS = new URLSearchParams(location.search);
+if (QS.get('view')) { const vb = document.querySelector(`.side-nav button[data-v="${QS.get('view')}"]`); if (vb) vb.click(); }
+if (QS.get('gtab')) { const gb = document.querySelector(`#guideTabs button[data-gt="${QS.get('gtab')}"]`); if (gb) gb.click(); }
+if (QS.get('demo') === '1') setTimeout(() => run(true), 300);
+if (QS.has('onb')) { const k = Number(QS.get('onb')); if (k > 0) openOnb(Math.min(k, ONB_STEPS.length) - 1); }
+else { try { if (!localStorage.getItem('sial_onb_v5')) openOnb(0); } catch(_){} }
+</script>
+</body>
+</html>

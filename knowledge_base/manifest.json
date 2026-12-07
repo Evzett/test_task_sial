@@ -1,0 +1,97 @@
+{
+  "kb_name": "SIAL AI Knowledge Base (КП50 + КПТ74)",
+  "kb_version": "2.1",
+  "manufacturer": "ООО «ЛПЗ «СЕГАЛ» (Красноярск)",
+  "format": "Modular Structured Markdown + YAML Frontmatter (RAG / Projects / OpenRouter ready)",
+  "chunking_strategy": "header-based (##/###), atomic tables, metadata inheritance",
+  "last_updated": "2026-12-05",
+  "documents": [
+    {
+      "id": "kb-01",
+      "file": "01_gost_and_filtering.md",
+      "title": "ГОСТы, расшифровка марок и отбор алюминиевых конструкций",
+      "category": "standards_and_filtering",
+      "priority": 1,
+      "load_in_prompt": true
+    },
+    {
+      "id": "kb-02",
+      "file": "02_sial_kp50_facade.md",
+      "title": "Фасадная система СИАЛ КП50: профили, инерция, узлы",
+      "category": "system_kp50",
+      "priority": 2,
+      "load_in_prompt": true
+    },
+    {
+      "id": "kb-03",
+      "file": "03_sial_kpt74_doors.md",
+      "title": "Дверная система СИАЛ КПТ74: профили, вычеты, фурнитура",
+      "category": "system_kpt74",
+      "priority": 3,
+      "load_in_prompt": true
+    },
+    {
+      "id": "kb-04",
+      "file": "04_glazing_seals_colors.md",
+      "title": "Заполнение (24–48 мм), уплотнители, цвета RAL и поставщики",
+      "category": "glazing_and_colors",
+      "priority": 4,
+      "load_in_prompt": true
+    },
+    {
+      "id": "kb-05",
+      "file": "05_cutting_and_norms.md",
+      "title": "Раскрой хлыстов, нормы расхода и интеграция с ПрофСтрой 4",
+      "category": "cutting_and_norms",
+      "priority": 5,
+      "load_in_prompt": false
+    },
+    {
+      "id": "kb-06",
+      "file": "06_fewshot_and_edge_cases.md",
+      "title": "Эталонный пример (заказ №1797), краевые случаи и чек-лист ИИ",
+      "category": "examples_and_qa",
+      "priority": 6,
+      "load_in_prompt": true
+    },
+    {
+      "id": "kb-07",
+      "file": "07_catalog_kp50_all_profiles.md",
+      "title": "Полный каталог профилей СИАЛ КП50 (239 поз.)",
+      "category": "official_catalog_profiles",
+      "priority": 7,
+      "load_in_prompt": false
+    },
+    {
+      "id": "kb-08",
+      "file": "08_catalog_kpt74_all_profiles.md",
+      "title": "Полный каталог профилей СИАЛ КПТ74 (75 поз.)",
+      "category": "official_catalog_profiles",
+      "priority": 8,
+      "load_in_prompt": false
+    },
+    {
+      "id": "kb-09",
+      "file": "09_catalog_all_accessories.md",
+      "title": "Полный каталог комплектующих КП50/КПТ74 (75 поз.)",
+      "category": "official_catalog_accessories",
+      "priority": 9,
+      "load_in_prompt": false
+    },
+    {
+      "id": "kb-10",
+      "file": "10_all_sial_systems_overview.md",
+      "title": "Сводный индекс всех систем и PDF-каталогов СИАЛ",
+      "category": "catalog_index",
+      "priority": 10,
+      "load_in_prompt": false
+    }
+  ],
+  "stats": {
+    "total_catalog_profiles": 1642,
+    "total_catalog_accessories": 389,
+    "kp50_profiles": 239,
+    "kpt74_profiles": 75,
+    "kp50_kpt74_accessories": 75
+  }
+}

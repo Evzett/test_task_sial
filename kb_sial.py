@@ -1,0 +1,40 @@
+# -*- coding: utf-8 -*-
+"""Обратно-совместимый фасад каталога СИАЛ -> sial_core.catalog."""
+from sial_core.catalog import (
+    ACCESSORIES,
+    COLOR_TOKEN,
+    CUT,
+    GEOM,
+    GLAZING_BY_THICKNESS,
+    NE,
+    PADS,
+    PROFILES,
+    SYSTEM_GEOM,
+    _KB_DIR,
+    _load_catalog_profiles,
+    _norm_sys,
+    check_glazing_compatibility,
+    get_system_geom,
+    linear_companions,
+    parse_glass,
+    resolve_system_accessories,
+    resolve_system_profiles,
+    validate_color,
+)
+
+__all__ = [
+    "ACCESSORIES",
+    "COLOR_TOKEN",
+    "CUT",
+    "GEOM",
+    "GLAZING_BY_THICKNESS",
+    "NE",
+    "PADS",
+    "PROFILES",
+    "_KB_DIR",
+    "_load_catalog_profiles",
+    "_norm_sys",
+    "linear_companions",
+    "parse_glass",
+    "resolve_system_profiles",
+]
