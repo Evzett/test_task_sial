@@ -481,6 +481,11 @@ async def calculate(
         order["glass"] = glass
         if order_number.strip():
             order["order"] = order_number.strip()
+        elif isinstance(order.get("order"), dict):
+            od = order["order"]
+            if od.get("object") and not order.get("object"):
+                order["object"] = str(od["object"])
+            order["order"] = str(od.get("number") or od.get("order") or od.get("id") or "AI-001")
     else:
         if not file:
             raise HTTPException(status_code=400, detail="Загрузите PDF или изображение чертежа (или нажмите Демо).")
@@ -492,6 +497,11 @@ async def calculate(
         order = await _call_llm(base_url, key, model, images_b64, pdf_text, color, glass, vitrage_system, door_system, custom_prompt)
         if order_number.strip():
             order["order"] = order_number.strip()
+        elif isinstance(order.get("order"), dict):
+            od = order["order"]
+            if od.get("object") and not order.get("object"):
+                order["object"] = str(od["object"])
+            order["order"] = str(od.get("number") or od.get("order") or od.get("id") or "AI-001")
 
     # Применяем выбранные в форме системы, нижнее заполнение и сторону пассивной створки
     order["vitrage_system"] = vitrage_system

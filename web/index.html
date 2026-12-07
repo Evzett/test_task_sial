@@ -1518,7 +1518,9 @@ function renderResult(d){
   $('dlVedDoc').href = d.downloads.vedomost_docx;
   $('dlSpecDoc').href = d.downloads.specification_docx;
   $('glazingNote').textContent = `Подобрано по каталогу СИАЛ: ${d.glass_info.short}, термовставка: ${d.glass_info.thermo}; штапик: ${d.glass_info.bead}, цвет «${d.order.color}»`;
-  $('orderBadge').textContent = `Заказ № ${d.order.order || 'AI-001'}`;
+  const ordRaw = d.order && d.order.order;
+  const ordLabel = (ordRaw && typeof ordRaw === 'object') ? (ordRaw.number || ordRaw.order || ordRaw.id || 'AI-001') : (ordRaw || 'AI-001');
+  $('orderBadge').textContent = `Заказ № ${ordLabel}`;
   const noticeList = (d.notices && d.notices.length)
     ? d.notices
     : (d.warnings || []).map(m => ({ level: 'warning', code: 'NOTICE', message: m }));
