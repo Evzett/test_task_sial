@@ -15,7 +15,7 @@ Hybrid Qdrant RAG-движок для базы знаний СИАЛ:
 Тест поиска:
   python rag_qdrant.py "резинка уплотнитель под стеклопакет КП50"
 """
-import json, os, pickle, re, sys
+import gzip, json, os, pickle, re, sys
 from pathlib import Path
 from typing import List, Optional
 
@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent
 CAT = ROOT / "catalog"
 KB = ROOT / "knowledge_base"
 QDRANT_PATH = KB / "qdrant_db"
+CHUNKS_LITE_PATH = KB / "rag_chunks.json.gz"
 VEC_PATH = KB / "tfidf_vectorizer.pkl"
 STATS_PATH = KB / "rag_stats.json"
 COLLECTION = "sial_kb"
@@ -61,6 +62,7 @@ CORE_CATALOG_PDFS = [
 _client_cache: Optional[QdrantClient] = None
 _vec_cache: Optional[TfidfVectorizer] = None
 _dense_cache = None
+_lite_cache = None
 
 
 def _get_env(name: str) -> str:
@@ -326,7 +328,22 @@ def build_index():
 
 
 def is_ready() -> bool:
-    return VEC_PATH.exists() and STATS_PATH.exists() and (QDRANT_PATH.exists() or bool(_get_env("QDRANT_URL")))
+    return VEC_PATH.exists() and STATS_PATH.exists() and (
+        QDRANT_PATH.exists() or CHUNKS_LITE_PATH.exists() or bool(_get_env("QDRANT_URL"))
+    )
+
+
+def _get_lite_index():
+    """Лёгкий Sparse TF-IDF индекс (~15 МБ RAM вместо ~400 МБ у embedded Qdrant) для RAG_DENSE=0."""
+    global _lite_cache
+    if _lite_cache is None:
+        with gzip.open(CHUNKS_LITE_PATH, "rt", encoding="utf-8") as f:
+            chunks = json.load(f)
+        vec = get_vectorizer()
+        texts = [f"{d.get('source_file', '')} {' '.join(d.get('systems') or [])} {d.get('text', '')}" for d in chunks]
+        mat = vec.transform(texts).astype("float32")
+        _lite_cache = (chunks, mat)
+    return _lite_cache
 
 
 def get_stats() -> dict:
@@ -370,43 +387,58 @@ def search(query: str, top_k: int = 8, system_filter: Optional[str] = None) -> L
     stats = get_stats()
     expanded = _expand_query(query)
     vec = get_vectorizer()
-    q_sparse = _row_to_sparse(vec.transform([expanded])[0])
-    flt = None
-    if system_filter and system_filter.strip():
-        flt = models.Filter(
-            must=[models.FieldCondition(key="systems", match=models.MatchValue(value=system_filter.strip().upper()))]
-        )
-
-    client = get_client()
-    use_hybrid = stats.get("search_mode") == "hybrid_dense_sparse_rrf"
-    embedder = _get_dense_embedder() if use_hybrid else None
+    q_row = vec.transform([expanded])
     fetch_k = max(top_k * 4, 24)
+    raw_hits = []
 
-    if use_hybrid and embedder is not None:
-        q_dense = next(embedder.embed([expanded])).tolist()
-        prefetches = [
-            models.Prefetch(query=q_dense, using="dense", filter=flt, limit=fetch_k),
-        ]
-        if q_sparse.indices:
-            prefetches.append(models.Prefetch(query=q_sparse, using="sparse", filter=flt, limit=fetch_k))
-        res = client.query_points(
-            collection_name=COLLECTION,
-            prefetch=prefetches,
-            query=models.FusionQuery(fusion=models.Fusion.RRF),
-            limit=fetch_k,
-            with_payload=True,
-        )
+    if _get_env("RAG_DENSE") in ("0", "false", "no") and not _get_env("QDRANT_URL") and CHUNKS_LITE_PATH.exists():
+        chunks, mat = _get_lite_index()
+        scores = (mat @ q_row.astype("float32").T).toarray().ravel()
+        sys_up = system_filter.strip().upper() if system_filter and system_filter.strip() else ""
+        if sys_up:
+            cand = [i for i, sc in enumerate(scores) if sc > 0 and sys_up in (chunks[i].get("systems") or [])]
+        else:
+            cand = [i for i in scores.nonzero()[0]]
+        cand.sort(key=lambda i: float(scores[i]), reverse=True)
+        raw_hits = [(float(scores[i]), chunks[i]) for i in cand[:fetch_k]]
     else:
-        if not q_sparse.indices:
-            return []
-        res = client.query_points(
-            collection_name=COLLECTION,
-            query=q_sparse,
-            using="sparse",
-            query_filter=flt,
-            limit=fetch_k,
-            with_payload=True,
-        )
+        q_sparse = _row_to_sparse(q_row[0])
+        flt = None
+        if system_filter and system_filter.strip():
+            flt = models.Filter(
+                must=[models.FieldCondition(key="systems", match=models.MatchValue(value=system_filter.strip().upper()))]
+            )
+
+        client = get_client()
+        use_hybrid = stats.get("search_mode") == "hybrid_dense_sparse_rrf"
+        embedder = _get_dense_embedder() if use_hybrid else None
+
+        if use_hybrid and embedder is not None:
+            q_dense = next(embedder.embed([expanded])).tolist()
+            prefetches = [
+                models.Prefetch(query=q_dense, using="dense", filter=flt, limit=fetch_k),
+            ]
+            if q_sparse.indices:
+                prefetches.append(models.Prefetch(query=q_sparse, using="sparse", filter=flt, limit=fetch_k))
+            res = client.query_points(
+                collection_name=COLLECTION,
+                prefetch=prefetches,
+                query=models.FusionQuery(fusion=models.Fusion.RRF),
+                limit=fetch_k,
+                with_payload=True,
+            )
+        else:
+            if not q_sparse.indices:
+                return []
+            res = client.query_points(
+                collection_name=COLLECTION,
+                query=q_sparse,
+                using="sparse",
+                query_filter=flt,
+                limit=fetch_k,
+                with_payload=True,
+            )
+        raw_hits = [(float(pt.score), pt.payload or {}) for pt in res.points]
 
     # Умный реранкер: точное совпадение артикула / толщины + приоритет чистых карточек и БЗ над сырыми CAD-страницами
     q_arts = [a.replace(" ", "").upper() for a in _ART_RE.findall(query)]
@@ -414,12 +446,10 @@ def search(query: str, top_k: int = 8, system_filter: Optional[str] = None) -> L
     type_boost = {"kb_markdown": 0.14, "profile_card": 0.12, "accessory_card": 0.12, "catalog_pdf": 0.0}
 
     ranked = []
-    for pt in res.points:
-        pl = pt.payload or {}
+    for base, pl in raw_hits:
         clean_txt = _sanitize_text(pl.get("text", ""))
         if len(clean_txt) < 25:
             continue
-        base = float(pt.score)
         bonus = type_boost.get(pl.get("doc_type", ""), 0.0)
         txt_norm = clean_txt.replace(" ", "").upper()
         for a in q_arts:
