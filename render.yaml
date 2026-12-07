@@ -2,7 +2,7 @@ services:
   - type: web
     name: sial-ai-calculator
     runtime: docker
-    plan: starter            # 512 МБ (free) хватает только с RAG_DENSE=0
+    plan: standard           # 2 ГБ: под нагрузкой сервис занимает ~1,15 ГБ. На starter (512 МБ) — только с RAG_DENSE=0
     healthCheckPath: /api/health
     envVars:
       - key: DEFAULT_PROVIDER
